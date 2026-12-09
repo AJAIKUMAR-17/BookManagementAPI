@@ -7,35 +7,28 @@ import org.springframework.http.HttpStatus;
 import jakarta.validation.Valid;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/books")
 @CrossOrigin(origins = "*")
 public class BookController {
 
-    private final BookRepository bookRepository;
+    private final BookService bookService;
 
-    public BookController(BookRepository bookRepository) {
-        this.bookRepository = bookRepository;
+    public BookController(BookService bookService) {
+        this.bookService = bookService;
     }
 
     // Get all books
     @GetMapping
     public ResponseEntity<List<Book>> getBooks() {
-        return ResponseEntity.ok(bookRepository.findAll());
+        return ResponseEntity.ok(bookService.getAllBooks());
     }
 
     // Get book by ID
     @GetMapping("/{id}")
     public ResponseEntity<Book> getBookById(@PathVariable Long id) {
-
-        Book book = bookRepository.findById(id)
-                .orElseThrow(() ->
-                        new BookNotFoundException(
-                                "Book not found with ID: " + id));
-
-        return ResponseEntity.ok(book);
+        return ResponseEntity.ok(bookService.getBookById(id));
     }
 
     // Search books by title
@@ -43,16 +36,14 @@ public class BookController {
     public ResponseEntity<List<Book>> searchBooks(
             @RequestParam String title) {
 
-        if (title == null || title.trim().isEmpty()) {
+        if (title.trim().isEmpty()) {
             return ResponseEntity.badRequest().build();
         }
 
-        return ResponseEntity.ok(
-                bookRepository.findByTitle(title.trim())
-        );
+        return ResponseEntity.ok(bookService.searchBooks(title));
     }
 
-    // Search books by category using JPQL
+    // Search books by category
     @GetMapping("/category/{category}")
     public ResponseEntity<List<Book>> getBooksByCategory(
             @PathVariable String category) {
@@ -62,41 +53,25 @@ public class BookController {
         }
 
         return ResponseEntity.ok(
-                bookRepository.findBooksByCategory(category.trim())
-        );
+                bookService.getBooksByCategory(category));
     }
 
     // Add a new book
     @PostMapping
-    public ResponseEntity<?> addBook(@Valid @RequestBody Book book) {
+    public ResponseEntity<Book> addBook(
+            @Valid @RequestBody Book book) {
 
-        if (book.getTitle() == null || book.getTitle().trim().isEmpty()
-                || book.getAuthor() == null || book.getAuthor().trim().isEmpty()
-                || book.getCategory() == null || book.getCategory().trim().isEmpty()) {
+        Book savedBook = bookService.addBook(book);
 
-            return ResponseEntity.badRequest()
-                    .body("Title, author and category cannot be empty.");
-        }
-
-        book.setTitle(book.getTitle().trim());
-        book.setAuthor(book.getAuthor().trim());
-        book.setCategory(book.getCategory().trim());
-
-        Book savedBook = bookRepository.save(book);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(savedBook);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(savedBook);
     }
 
     // Delete a book
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteBook(@PathVariable Long id) {
 
-        if (!bookRepository.existsById(id)) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Book not found.");
-        }
-
-        bookRepository.deleteById(id);
+        bookService.deleteBook(id);
 
         return ResponseEntity.ok("Book deleted successfully!");
     }

@@ -8,9 +8,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.mockito.Mockito.doThrow;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(BookController.class)
 public class BookControllerTest {
@@ -19,17 +19,19 @@ public class BookControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private BookRepository bookRepository;
+    private BookService bookService;
 
     @Test
     void testBookNotFound() throws Exception {
 
-        when(bookRepository.findById(999L))
-                .thenReturn(java.util.Optional.empty());
+        when(bookService.getBookById(999L))
+                .thenThrow(new BookNotFoundException(
+                        "Book not found with ID: 999"));
 
         mockMvc.perform(get("/api/books/999"))
                 .andExpect(status().isNotFound())
-                .andExpect(content().string("Book not found with ID: 999"));
+                .andExpect(content().string(
+                        "Book not found with ID: 999"));
     }
 
     @Test
@@ -43,11 +45,9 @@ public class BookControllerTest {
                 }
                 """;
 
-        mockMvc.perform(
-                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                                .post("/api/books")
-                                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                                .content(bookJson))
+        mockMvc.perform(post("/api/books")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(bookJson))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string("Title cannot be empty"));
     }
