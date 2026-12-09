@@ -1,5 +1,6 @@
 package org.example.BookManagementAPI;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 @Entity
 @Table(name = "books")
 public class Book {
@@ -7,8 +8,13 @@ public class Book {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Title cannot be empty")
     private String title;
+
+    @NotBlank(message = "Author cannot be empty")
     private String author;
+
+    @NotBlank(message = "Category cannot be empty")
     private String category;
 
     public Book() {

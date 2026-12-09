@@ -4,6 +4,7 @@ package org.example.BookManagementAPI;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import jakarta.validation.Valid;
 
 import java.util.List;
 import java.util.Optional;
@@ -27,16 +28,14 @@ public class BookController {
 
     // Get book by ID
     @GetMapping("/{id}")
-    public ResponseEntity<?> getBookById(@PathVariable Long id) {
+    public ResponseEntity<Book> getBookById(@PathVariable Long id) {
 
-        Optional<Book> book = bookRepository.findById(id);
+        Book book = bookRepository.findById(id)
+                .orElseThrow(() ->
+                        new BookNotFoundException(
+                                "Book not found with ID: " + id));
 
-        if (book.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Book not found.");
-        }
-
-        return ResponseEntity.ok(book.get());
+        return ResponseEntity.ok(book);
     }
 
     // Search books by title
@@ -69,7 +68,7 @@ public class BookController {
 
     // Add a new book
     @PostMapping
-    public ResponseEntity<?> addBook(@RequestBody Book book) {
+    public ResponseEntity<?> addBook(@Valid @RequestBody Book book) {
 
         if (book.getTitle() == null || book.getTitle().trim().isEmpty()
                 || book.getAuthor() == null || book.getAuthor().trim().isEmpty()
